@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>멜리를 잡아라! — Mellow 리본 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF5F3; --surface:#FFFBF9; --pink:#F7C6D5; --pink-deep:#F0759F; --rose:#C94F7C;
+  --choco:#5E3139; --ink:#6B4048; --line:#F3D3DB;
+  --plaid-a:#E9B8C3; --plaid-c:#B98B8F;
+  --font-d:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --font-b:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --font-s:'Pinyon Script','Snell Roundhand',cursive;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(420px 300px at 10% 10%,rgba(247,198,213,.7),transparent 70%),
+    radial-gradient(420px 320px at 90% 90%,rgba(247,198,213,.6),transparent 70%),var(--bg);
+  color:var(--ink);font-family:var(--font-b);
+  display:flex;justify-content:center;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:hidden;
+}
+button{font:inherit;cursor:pointer}
+.app{width:100%;max-width:440px;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+
+/* 상단 */
+.top{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--font-s);font-size:38px;line-height:1;color:var(--rose)}
+.icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--rose);border-radius:999px;height:38px;min-width:38px;padding:0 12px;font-family:var(--font-d);font-size:15px}
+
+.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;text-align:center;padding:6px 4px}
+.stat small{display:block;font-family:var(--font-d);font-size:13px;color:var(--rose)}
+.stat b{font-family:var(--font-d);font-weight:400;font-size:26px;color:var(--choco);line-height:1.2}
+.stat.time b.low{color:var(--pink-deep)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--pink-deep);border-radius:99px;transition:width .2s linear}
+.combo{height:22px;text-align:center;font-family:var(--font-d);color:var(--pink-deep);font-size:17px}
+
+/* 게임판 */
+.board{touch-action:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;border-radius:26px;background:var(--surface);
+  box-shadow:0 12px 26px rgba(150,60,90,.15);position:relative}
+.board.shake{animation:shake .28s}
+@keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,1px)}}
+.hole{position:relative;touch-action:none;cursor:pointer;aspect-ratio:1/1.2;border:0;padding:0;background:none;overflow:hidden;border-radius:18px}
+/* 체크무늬 모자 상자 */
+.box{pointer-events:none;position:absolute;left:6%;right:6%;bottom:2%;height:36%;border-radius:10px 10px 16px 16px;z-index:3;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 9px,rgba(185,139,143,.55) 9px 12px,transparent 12px 18px),
+    repeating-linear-gradient(90deg,transparent 0 9px,rgba(185,139,143,.55) 9px 12px,transparent 12px 18px),
+    var(--plaid-a);
+  box-shadow:inset 0 -6px 0 rgba(94,49,57,.12)}
+.box::before{content:"";position:absolute;left:-4%;right:-4%;top:-8px;height:14px;border-radius:8px;background:var(--pink-deep)}
+.inside{pointer-events:none;position:absolute;left:10%;right:10%;bottom:32%;height:14%;border-radius:50%;background:#7a4450;z-index:1}
+.char{position:absolute;left:12%;width:76%;bottom:12%;z-index:2;transform:translateY(110%);transition:transform .14s ease-out;pointer-events:none}
+.hole.up .char{transform:translateY(-30%)}
+.hole.hit .char{transform:translateY(-30%) scale(.86) rotate(-8deg);filter:brightness(1.08)}
+.pop{position:absolute;left:0;right:0;top:4%;text-align:center;font-family:var(--font-d);font-size:22px;z-index:5;pointer-events:none;animation:pop .6s forwards}
+.pop.plus{color:var(--pink-deep)} .pop.minus{color:#8a4b2f}
+@keyframes pop{from{opacity:1;transform:translateY(8px)}to{opacity:0;transform:translateY(-22px)}}
+.spark{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.9) 0 18%,rgba(240,117,159,.35) 30%,transparent 55%);animation:spark .3s forwards}
+@keyframes spark{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.3)}}
+
+.hint{font-size:14px;text-align:center;margin:0;line-height:1.6}
+.hint b{color:var(--rose)}
+
+/* 화면 겹치기 */
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(94,49,57,.35);backdrop-filter:blur(4px)}
+.overlay[hidden]{display:none}
+.card{width:100%;max-width:400px;background:var(--surface);border-radius:28px;padding:26px 22px 22px;text-align:center;box-shadow:0 18px 40px rgba(94,49,57,.25);position:relative;overflow:hidden}
+.card .lace{position:absolute;left:0;right:0;top:0;height:16px;background:radial-gradient(circle at 8px 0,transparent 7px,var(--pink) 8px) 0 0/16px 16px repeat-x}
+.card h1,.card h2{font-family:var(--font-d);font-weight:400;color:var(--choco);margin:10px 0 6px}
+.card h1{font-size:28px}
+.card h2{font-size:24px}
+.card p{margin:0 0 12px;line-height:1.65}
+.rules{text-align:left;background:var(--bg);border-radius:18px;padding:12px 14px;margin:0 0 16px;font-size:14.5px;list-style:none}
+.rules li{display:flex;gap:10px;align-items:center;padding:3px 0}
+.rules svg{flex:0 0 34px;height:34px}
+.btn{display:block;width:100%;border:0;border-radius:999px;background:var(--pink-deep);color:#fff;font-family:var(--font-d);font-size:19px;padding:13px 20px;box-shadow:0 6px 0 #b8476f;margin-top:10px}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #b8476f}
+.btn.ghost{background:transparent;color:var(--rose);border:2px solid var(--pink-deep);box-shadow:none;text-decoration:none}
+a.btn{text-decoration:none}
+.big-score{font-family:var(--font-d);font-size:56px;color:var(--rose);line-height:1}
+.best{font-family:var(--font-d);color:var(--ink);font-size:15px}
+.new-best{display:inline-block;background:var(--pink-deep);color:#fff;border-radius:99px;font-family:var(--font-d);font-size:13px;padding:2px 10px;margin-left:6px}
+
+/* 쿠폰 */
+.coupon{position:relative;margin:14px 0 4px;border-radius:18px;padding:16px 14px;color:#fff;background:linear-gradient(135deg,var(--pink-deep),var(--rose));text-align:center}
+.coupon::before,.coupon::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--surface)}
+.coupon::before{left:-11px}.coupon::after{right:-11px}
+.coupon small{display:block;font-family:var(--font-d);opacity:.9;font-size:14px}
+.coupon strong{display:block;font-family:var(--font-d);font-weight:400;font-size:26px;margin:4px 0}
+.coupon em{display:block;font-style:normal;font-size:13px;opacity:.95}
+.coupon .code{display:inline-block;margin-top:8px;border:1.5px dashed rgba(255,255,255,.8);border-radius:10px;padding:3px 12px;font-family:var(--font-d);letter-spacing:.08em}
+.next{font-size:14px;color:var(--rose);margin-top:6px}
+.tiers{display:flex;gap:6px;justify-content:center;margin:10px 0 0;font-size:12.5px}
+.tiers span{border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+.tiers span.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.count-down{font-family:var(--font-d);font-size:120px;color:#fff;text-shadow:0 5px 0 var(--rose),0 0 30px rgba(240,117,159,.6)}
+.count-down.word{font-size:64px}
+.count-down.go{animation:cd .9s ease-out}
+@keyframes cd{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(.7);opacity:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- 멜리: Mellow 리본 캐릭터 -->
+  <symbol id="melly" viewBox="0 0 100 100">
+    <ellipse cx="50" cy="62" rx="36" ry="34" fill="#FFE9EE" stroke="#5E3139" stroke-width="3"/>
+    <path d="M24 30c-8-9-4-20 4-19 6 1 10 9 10 17" fill="#FFE9EE" stroke="#5E3139" stroke-width="3"/>
+    <path d="M76 30c8-9 4-20-4-19-6 1-10 9-10 17" fill="#FFE9EE" stroke="#5E3139" stroke-width="3"/>
+    <path d="M50 30 30 19c-4-2-7 0-7 4v16c0 4 3 6 7 4l20-13Zm0 0 20-11c4-2 7 0 7 4v16c0 4-3 6-7 4L50 30Z" fill="#F0759F" stroke="#5E3139" stroke-width="2.5"/>
+    <circle cx="50" cy="30" r="6" fill="#C94F7C" stroke="#5E3139" stroke-width="2.5"/>
+    <ellipse cx="37" cy="60" rx="4" ry="5.5" fill="#5E3139"/><ellipse cx="63" cy="60" rx="4" ry="5.5" fill="#5E3139"/>
+    <circle cx="38.5" cy="58" r="1.5" fill="#fff"/><circle cx="64.5" cy="58" r="1.5" fill="#fff"/>
+    <ellipse cx="28" cy="72" rx="7" ry="4" fill="#F7A9C0"/><ellipse cx="72" cy="72" rx="7" ry="4" fill="#F7A9C0"/>
+    <path d="M44 72q6 6 12 0" fill="none" stroke="#5E3139" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <!-- 함정: 멜리와 똑같이 생긴 검은 토끼 쿠로 -->
+  <symbol id="kuro" viewBox="0 0 100 100">
+    <ellipse cx="50" cy="62" rx="36" ry="34" fill="#2B2226" stroke="#120c0e" stroke-width="3"/>
+    <path d="M24 30c-8-9-4-20 4-19 6 1 10 9 10 17" fill="#2B2226" stroke="#120c0e" stroke-width="3"/>
+    <path d="M76 30c8-9 4-20-4-19-6 1-10 9-10 17" fill="#2B2226" stroke="#120c0e" stroke-width="3"/>
+    <path d="M50 30 30 19c-4-2-7 0-7 4v16c0 4 3 6 7 4l20-13Zm0 0 20-11c4-2 7 0 7 4v16c0 4-3 6-7 4L50 30Z" fill="#F0759F" stroke="#120c0e" stroke-width="2.5"/>
+    <circle cx="50" cy="30" r="6" fill="#C94F7C" stroke="#120c0e" stroke-width="2.5"/>
+    <ellipse cx="37" cy="60" rx="4" ry="5.5" fill="#fff"/><ellipse cx="63" cy="60" rx="4" ry="5.5" fill="#fff"/>
+    <circle cx="37" cy="61" r="2" fill="#120c0e"/><circle cx="63" cy="61" r="2" fill="#120c0e"/>
+    <ellipse cx="28" cy="72" rx="7" ry="4" fill="#8A4A62"/><ellipse cx="72" cy="72" rx="7" ry="4" fill="#8A4A62"/>
+    <path d="M44 72q6 6 12 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <div class="top">
+    <span class="logo">Mellow</span>
+    <div style="display:flex;gap:6px">
+      <button class="icon-btn" id="muteBtn" aria-label="소리 끄기">♪ 소리 켬</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="stat"><small>점수</small><b id="score">0</b></div>
+    <div class="stat time"><small>남은 시간</small><b id="time">1:00</b></div>
+    <div class="stat"><small>최고 기록</small><b id="bestHud">0</b></div>
+  </div>
+  <div class="bar"><i id="timeBar"></i></div>
+  <div class="combo" id="combo"></div>
+
+  <div class="board" id="board" aria-label="게임판"></div>
+
+  <p class="hint"><b>멜리</b>가 나온 상자를 터치하면 +1점! 3번 연속이면 <b>+2점</b>씩.<br>똑같이 생긴 검은 토끼 <b>쿠로</b>는 <b>-3점</b>!</p>
+</div>
+
+<!-- 시작 화면 -->
+<div class="overlay" id="startView">
+  <div class="card">
+    <div class="lace"></div>
+    <svg width="92" height="92" style="margin-top:8px"><use href="#melly"/></svg>
+    <h1>멜리를 잡아라!</h1>
+    <p>Mellow 모자 상자 속에 숨은 리본 요정 멜리를 1분 동안 최대한 많이 잡아 주세요.</p>
+    <ul class="rules">
+      <li><svg viewBox="0 0 100 100"><use href="#melly"/></svg><span>멜리 터치 <b>+1점</b> · 연속 3번부터 <b>+2점</b></span></li>
+      <li><svg viewBox="0 0 100 100"><use href="#kuro"/></svg><span>검은 토끼 <b>쿠로</b> 터치 <b>-3점</b> (콤보 초기화)</span></li>
+      <li><span style="flex:0 0 34px;text-align:center;font-size:22px">⏱</span><span>1분 · 10초마다 점점 빨라져요</span></li>
+    </ul>
+    <div class="tiers"><span>40점 리본 핀</span><span>60점 10% 할인</span><span>80점 무료배송</span></div>
+    <button class="btn" id="startBtn">게임 시작</button>
+  </div>
+</div>
+
+<!-- 카운트다운 -->
+<div class="overlay" id="countView" hidden><div class="count-down" id="countNum">3</div></div>
+
+<!-- 결과 화면 -->
+<div class="overlay" id="resultView" hidden>
+  <div class="card">
+    <div class="lace"></div>
+    <h2 id="resultTitle">게임 끝!</h2>
+    <div class="big-score"><span id="finalScore">0</span><span style="font-size:24px">점</span></div>
+    <div class="best">최고 기록 <span id="bestResult">0</span>점<span id="newBest" class="new-best" hidden>NEW!</span></div>
+    <div id="couponBox"></div>
+    <div class="tiers" id="tierRow"><span>40점</span><span>60점</span><span>80점</span></div>
+    <button class="btn" id="retryBtn">다시 하기</button>
+    <a class="btn ghost" id="homeBtn" href="https://rlacofls0110.github.io/chaerin/">Mellow 쇼핑하러 가기 ♡</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  const HOLES = 9, GAME_SEC = 60;
+  const board = document.getElementById('board');
+  const $ = id => document.getElementById(id);
+  const fmt = sec => Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  const scoreEl = $('score'), timeEl = $('time'), comboEl = $('combo'), barEl = $('timeBar');
+
+  // 쿠폰 등급 (수업용 가상 쿠폰)
+  const COUPONS = [
+    {min:80, name:'전 상품 무료배송', desc:'금액 상관없이 무료배송', code:'MELLOW-FREE80'},
+    {min:60, name:'10% 할인 쿠폰', desc:'겨울 신상 코트·니트에 사용 가능', code:'MELLOW-10OFF'},
+    {min:40, name:'리본 헤어핀 증정', desc:'주문 시 핑크 리본 핀을 함께 보내드려요', code:'MELLOW-RIBBON'}
+  ];
+
+  // 구멍 만들기
+  const holes = [];
+  for(let i=0;i<HOLES;i++){
+    const h = document.createElement('button');
+    h.className = 'hole'; h.type = 'button'; h.setAttribute('aria-label', (i+1)+'번 상자');
+    h.innerHTML = '<div class="inside"></div><svg class="char" viewBox="0 0 100 100"><use href="#melly"/></svg><div class="box"></div>';
+    h.addEventListener('pointerdown', e => { e.preventDefault(); tap(i); });
+    board.appendChild(h);
+    holes.push({el:h, use:h.querySelector('use'), kind:null, timer:null});
+  }
+
+  // 최고 기록 (이 휴대폰에 저장)
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('mellowBest')||'0',10)||0; } catch(e){}
+  $('bestHud').textContent = best;
+
+  // 소리
+  let muted = false;
+  try { muted = localStorage.getItem('mellowMute') === '1'; } catch(e){}
+  let ctx = null;
+  function beep(freq, dur, type, vol){
+    if(muted) return;
+    try{
+      ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type||'sine'; o.frequency.setValueAtTime(freq, ctx.currentTime);
+      g.gain.setValueAtTime(vol||.18, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime+dur);
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+dur);
+    }catch(e){}
+  }
+  const sHit = c => { beep(660+Math.min(c,6)*60,.12,'triangle'); setTimeout(()=>beep(990+Math.min(c,6)*60,.1,'triangle',.12),60); };
+  const sBad = () => { beep(220,.25,'sawtooth',.12); };
+  const sEnd = () => { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle'),i*120)); };
+  function drawMute(){ $('muteBtn').textContent = muted ? '✕ 소리 끔' : '♪ 소리 켬'; $('muteBtn').setAttribute('aria-label', muted?'소리 켜기':'소리 끄기'); }
+  $('muteBtn').onclick = () => { muted = !muted; try{localStorage.setItem('mellowMute', muted?'1':'0');}catch(e){} drawMute(); };
+  drawMute();
+
+  // 게임 상태
+  let score=0, left=GAME_SEC, combo=0, playing=false, spawnT=null, tickT=null, startAt=0;
+
+  function level(){ // 10초마다 한 단계씩 빨라짐 (6단계)
+    const t = Math.min(5, Math.floor((Date.now()-startAt)/10000)) / 5;
+    return {up: 1250 - 450*t, gap: 820 - 380*t, trap: 0.15 + 0.1*t};
+  }
+
+  function spawn(){
+    if(!playing) return;
+    const free = holes.filter(h=>!h.kind);
+    if(free.length){
+      const h = free[Math.floor(Math.random()*free.length)];
+      const trap = Math.random() < level().trap;
+      h.kind = trap ? 'kuro' : 'melly';
+      h.use.setAttribute('href', '#'+h.kind);
+      h.el.classList.remove('hit'); h.el.classList.add('up');
+      h.done = false;
+      const lv = level();
+      h.until = Date.now() + lv.up;          // 이 시각 + 여유시간까지 터치 인정
+      h.timer = setTimeout(()=>hide(h), lv.up);
+    }
+    const lv = level();
+    spawnT = setTimeout(spawn, lv.gap * (0.75 + Math.random()*0.5));
+  }
+  const GRACE = 300; // 내려가는 중에 눌러도 인정하는 여유시간(ms)
+  function hide(h){ clearTimeout(h.timer); h.el.classList.remove('up','hit'); setTimeout(()=>{ if(!h.el.classList.contains('up')) h.kind=null; },GRACE); }
+
+  function popText(h, txt, cls){
+    const p = document.createElement('div'); p.className='pop '+cls; p.textContent=txt;
+    h.el.appendChild(p); setTimeout(()=>p.remove(),600);
+  }
+  function spark(h){ const s=document.createElement('div'); s.className='spark'; h.el.appendChild(s); setTimeout(()=>s.remove(),300); }
+  function shake(){ board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake'); }
+
+  function tap(i){
+    if(!playing) return;
+    const h = holes[i];
+    if(!h.kind || h.done || Date.now() > h.until + GRACE){
+      combo = 0; drawCombo(); return; // 빈 구멍: 콤보 초기화
+    }
+    if(h.kind==='melly'){
+      combo++;
+      const pts = combo>=3 ? 2 : 1;
+      score += pts;
+      popText(h,'+'+pts,'plus'); spark(h); sHit(combo);
+      if(navigator.vibrate) try{navigator.vibrate(15);}catch(e){}
+    } else {
+      combo = 0;
+      score = Math.max(0, score-3);
+      popText(h,'-3','minus'); sBad();
+      if(navigator.vibrate) try{navigator.vibrate([40,30,40]);}catch(e){}
+    }
+    shake();
+    h.done = true;
+    h.el.classList.add('up','hit');
+    clearTimeout(h.timer); h.timer = setTimeout(()=>hide(h),180);
+    scoreEl.textContent = score; drawCombo();
+  }
+  function drawCombo(){ comboEl.textContent = combo>=3 ? '♡ '+combo+' 콤보! 지금은 2점씩 ♡' : (combo>0 ? combo+' 연속' : ''); }
+
+  function tick(){
+    left = Math.max(0, GAME_SEC - Math.floor((Date.now()-startAt)/1000));
+    timeEl.textContent = fmt(left);
+    timeEl.classList.toggle('low', left<=10);
+    barEl.style.width = (((GAME_SEC*1000)-(Date.now()-startAt))/(GAME_SEC*10)) + '%';
+    if(Date.now()-startAt >= GAME_SEC*1000) end();
+  }
+
+  function begin(){
+    score=0; combo=0; left=GAME_SEC;
+    scoreEl.textContent=0; timeEl.textContent=fmt(GAME_SEC); timeEl.classList.remove('low'); barEl.style.width='100%'; drawCombo();
+    holes.forEach(hide);
+    $('startView').hidden = true; $('resultView').hidden = true;
+    // 인트로 카운트다운: 준비~ → 3 → 2 → 1 → 시작!
+    const cv = $('countView'), cn = $('countNum');
+    const steps = [['준비~',440],['3',523],['2',587],['1',659],['시작!',1047]];
+    cv.hidden = false; let k = 0;
+    (function next(){
+      const [txt,f] = steps[k];
+      cn.textContent = txt; cn.classList.toggle('word', isNaN(txt));
+      cn.classList.remove('go'); void cn.offsetWidth; cn.classList.add('go');
+      beep(f, k===steps.length-1 ? .3 : .15, 'triangle');
+      k++;
+      if(k < steps.length) setTimeout(next, 900);
+      else setTimeout(()=>{ cv.hidden = true; playing = true; startAt = Date.now(); spawn(); tickT = setInterval(tick,100); }, 700);
+    })();
+  }
+
+  function end(){
+    playing=false; clearTimeout(spawnT); clearInterval(tickT);
+    holes.forEach(hide);
+    timeEl.textContent=fmt(0); barEl.style.width='0%';
+    const isNew = score > best;
+    if(isNew){ best = score; try{localStorage.setItem('mellowBest', best);}catch(e){} }
+    $('bestHud').textContent = best;
+    $('finalScore').textContent = score; $('bestResult').textContent = best;
+    $('newBest').hidden = !isNew || score===0;
+
+    const c = COUPONS.find(c=>score>=c.min);
+    const box = $('couponBox');
+    if(c){
+      $('resultTitle').textContent = '축하해요! 쿠폰 획득 ♡';
+      box.innerHTML = '<div class="coupon"><small>Mellow 게임 보상</small><strong>'+c.name+'</strong><em>'+c.desc+'</em>'
+        + '<span class="code">'+c.code+'</span><em style="margin-top:8px">(수업용 가상 쿠폰)</em></div>';
+      const nx = COUPONS.slice().reverse().find(t=>t.min>score);
+      if(nx) box.innerHTML += '<div class="next">'+(nx.min-score)+'점만 더 얻으면 「'+nx.name+'」!</div>';
+    } else {
+      $('resultTitle').textContent = '조금만 더! 아쉬워요';
+      box.innerHTML = '<p style="margin-top:12px">40점 이상이면 쿠폰을 받을 수 있어요.<br><b style="color:var(--rose)">'+(40-score)+'점</b>만 더 모아 보세요!</p>';
+    }
+    [...$('tierRow').children].forEach((s,i)=>s.classList.toggle('on', score >= [40,60,80][i]));
+    sEnd();
+    setTimeout(()=>{ $('resultView').hidden=false; }, 350);
+  }
+
+  $('startBtn').onclick = begin;
+  $('retryBtn').onclick = begin;
+})();
+</script>
+</body>
+</html>
