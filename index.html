@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFF5F3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="멜리를 잡아라">
+<meta name="format-detection" content="telephone=no">
 <title>멜리를 잡아라! — Mellow 리본 게임</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Pinyon+Script&display=swap" rel="stylesheet">
@@ -16,7 +21,7 @@
   --font-s:'Pinyon Script','Snell Roundhand',cursive;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;overscroll-behavior:none}
 body{
   background:
     radial-gradient(420px 300px at 10% 10%,rgba(247,198,213,.7),transparent 70%),
@@ -27,7 +32,7 @@ body{
   user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:hidden;
 }
 button{font:inherit;cursor:pointer}
-.app{width:100%;max-width:440px;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+.app{width:100%;max-width:440px;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px;min-height:100%;min-height:100dvh}
 
 /* 상단 */
 .top{display:flex;align-items:center;justify-content:space-between}
@@ -44,7 +49,7 @@ button{font:inherit;cursor:pointer}
 .combo{height:22px;text-align:center;font-family:var(--font-d);color:var(--pink-deep);font-size:17px}
 
 /* 게임판 */
-.board{touch-action:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;border-radius:26px;background:var(--surface);
+.board{touch-action:none;width:100%;max-width:min(100%,calc((100dvh - 250px) * 0.86));margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;border-radius:26px;background:var(--surface);
   box-shadow:0 12px 26px rgba(150,60,90,.15);position:relative}
 .board.shake{animation:shake .28s}
 @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,1px)}}
@@ -70,6 +75,11 @@ button{font:inherit;cursor:pointer}
 .hint{font-size:14px;text-align:center;margin:0;line-height:1.6}
 .hint b{color:var(--rose)}
 
+@media (max-height:620px){
+  .logo{font-size:30px}.stat b{font-size:22px}.stat{padding:3px}.hint{font-size:12.5px}.combo{height:18px;font-size:15px}
+  .card{padding:18px 18px 16px}.card h1{font-size:24px}.rules{font-size:13.5px;padding:8px 12px}.btn{padding:11px 18px}
+}
+.overlay{overflow-y:auto}
 /* 화면 겹치기 */
 .overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(94,49,57,.35);backdrop-filter:blur(4px)}
 .overlay[hidden]{display:none}
